@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  name      String?
+  email     String    @unique
+  password  String
+  // SQLite doesn't support lists of primitive types. Store skills as a JSON string or CSV.
+  skills    String?
+  createdAt DateTime  @default(now())
+  resumes   Resume[]
+  applications Application[]
+  settings  UserSettings?
+}
+
+model UserSettings {
+  id                    String   @id @default(cuid())
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                String   @unique
+  autoApplyEnabled      Boolean  @default(false)
+  appliedJobsThreshold  Int      @default(5)
+  resumeSelectionMode   String   @default("latest")
+  notificationsEnabled  Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model Resume {
+  id                 String   @id @default(cuid())
+  user               User     @relation(fields: [userId], references: [id])
+  userId             String
+  originalUrl        String
+  parsedMetadata     String?  // JSON string of parsed fields
+  createdAt          DateTime @default(now())
+  tailoredResumes    TailoredResume[]
+}
+
+model TailoredResume {
+  id              String   @id @default(cuid())
+  resume          Resume   @relation(fields: [resumeId], references: [id])
+  resumeId        String
+  jobId           String?
+  companyName     String?
+  role            String?
+  tailoredUrl     String
+  atsScore        Int?
+  technicalMatch  Int?
+  matchedKeywords String?  // JSON string of matched keywords
+  missingKeywords String?  // JSON string of missing keywords
+  suggestions     String?  // JSON string of suggestions
+  coverLetter     String?  // Text of generated cover letter
+  interviewPrep   String?  // JSON string of interview prep guide
+  createdAt       DateTime @default(now())
+}
+
+model Job {
+  id        String   @id @default(cuid())
+  title     String
+  company   String
+  jdText    String
+  source    String?
+  applyLink String?
+  createdAt DateTime @default(now())
+}
+
+model Application {
+  id          String   @id @default(cuid())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  jobId       String
+  resumeId    String
+  status      String   @default("pending")
+  appliedAt   DateTime @default(now())
+  notes       String?
+}
